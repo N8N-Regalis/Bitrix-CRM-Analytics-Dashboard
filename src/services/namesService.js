@@ -59,6 +59,8 @@ async function fetchAll(table, columns) {
     const { data, error } = await supabase
       .from(table)
       .select(columns)
+      // Stable order so pages can't overlap or skip once a roster passes one page.
+      .order('bitrix_id', { ascending: true })
       .range(from, from + PAGE_SIZE - 1);
 
     if (error) throw error;

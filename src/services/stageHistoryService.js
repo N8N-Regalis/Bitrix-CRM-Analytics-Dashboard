@@ -59,6 +59,7 @@ export async function fetchOpenStageRows() {
       .select('deal_id, from_stage_id, entered_at')
       .is('to_stage_id', null)
       .order('entered_at', { ascending: true })
+      .order('id', { ascending: true }) // tiebreak: equal timestamps would otherwise reshuffle across pages
       .range(from, to);
 
     if (error) throw error;
@@ -159,6 +160,7 @@ export async function fetchRecentTransitions(page = 1) {
     .select('id, deal_id, from_stage_id, to_stage_id, entered_at, left_at, duration_days', { count: 'exact' })
     .not('to_stage_id', 'is', null)
     .order('left_at', { ascending: false })
+    .order('id', { ascending: false }) // tiebreak so pages stay disjoint
     .range(from, to);
 
   if (error) throw error;
@@ -180,6 +182,7 @@ export async function fetchAllCompletedTransitions() {
       .select('id, deal_id, from_stage_id, to_stage_id, entered_at, left_at, duration_days')
       .not('to_stage_id', 'is', null)
       .order('left_at', { ascending: false })
+      .order('id', { ascending: false }) // tiebreak so pages stay disjoint
       .range(from, to);
 
     if (error) throw error;

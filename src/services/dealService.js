@@ -57,7 +57,15 @@ export async function fetchAllDeals() {
 
   for (;;) {
     const to = from + PAGE_SIZE - 1;
-    const { data, error } = await supabase.from('deals').select(LIST_COLUMNS).range(from, to);
+    // Ordered by the primary key: range() paging over an unordered query lets
+    // Postgres return rows in a different order per page, so pages overlap and
+    // skip (duplicating some deals and dropping others) while the sync rewrites
+    // rows. See presentedDealsService.fetchDealsWithPresentedDate.
+    const { data, error } = await supabase
+      .from('deals')
+      .select(LIST_COLUMNS)
+      .order('deal_id', { ascending: true })
+      .range(from, to);
 
     if (error) throw error;
     if (!data || data.length === 0) break;

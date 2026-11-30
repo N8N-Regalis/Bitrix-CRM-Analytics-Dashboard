@@ -56,12 +56,24 @@ async function fetchPaged(table, columns, applyFilters) {
 }
 
 /** Deals with a value in the Presented Date field. Bitrix writes an empty
- * string rather than null when the field is untouched, so both are excluded. */
+ * string rather than null when the field is untouched, so both are excluded.
+ *
+ * Ordered by deal_id on purpose. Paging with range() over an unordered query
+ * leaves Postgres free to return rows in a different order on each page, and
+ * the sync keeps rewriting deal rows, so pages overlap and skip: unordered,
+ * this returned ~9.9k rows but only ~9.0k distinct deals -- repeating ~900 and
+ * silently dropping others (deals 71609, 71575 and 71327 among them), which
+ * both undercounted and double-counted presented deals. deal_id is the primary
+ * key, so the order is total and stable. */
 async function fetchDealsWithPresentedDate() {
   return fetchPaged(
     'deals',
     `deal_id, assigned_by_id, contact_id, stage_id, ${PRESENTED_DATE_FIELD}, ${DEAL_TEAM_LEAD_FIELD}`,
-    (query) => query.not(PRESENTED_DATE_FIELD, 'is', null).neq(PRESENTED_DATE_FIELD, '')
+    (query) =>
+      query
+        .not(PRESENTED_DATE_FIELD, 'is', null)
+        .neq(PRESENTED_DATE_FIELD, '')
+        .order('deal_id', { ascending: true })
   );
 }
 
